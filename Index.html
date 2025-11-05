@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Core React Functionality</title>
+    <!-- 1. Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 2. Import Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+    
+    <!-- 3. Custom Styles for the Presentation -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden; /* Hide scrollbars */
+        }
+
+        /* Basic slide structure */
+        .slide {
+            /* Full viewport height and width */
+            width: 100vw;
+            height: 100vh;
+            /* Flex layout to center content */
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem 1.5rem; /* Smaller padding for mobile */
+            sm:padding: 2rem; /* Restore padding for larger screens */
+            text-align: center;
+            /* Smooth fade transition */
+            transition: opacity 0.6s ease-in-out, transform 0.6s ease-in-out;
+            opacity: 0;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        /* The active slide */
+        .slide.active {
+            display: flex;
+            opacity: 1;
+            transform: scale(1);
+            z-index: 10;
+        }
+
+        /* Animation for slides coming in */
+        .slide.entering {
+            opacity: 0;
+            transform: scale(1.05);
+        }
+
+        /* Animation for slides going out */
+        .slide.exiting {
+            opacity: 0;
+            transform: scale(0.95);
+            z-index: 5;
+        }
+
+        /* Navigation buttons */
+        .nav-button {
+            position: fixed;
+            z-index: 20;
+            bottom: 1rem; /* Closer to bottom for mobile */
+            background-color: white;
+            color: #087EA4; /* React Blue */
+            border-radius: 9999px; /* rounded-full */
+            padding: 0.75rem 1.25rem; /* Smaller padding */
+            md:padding: 1rem; /* Restore padding for larger screens */
+            font-weight: 700;
+            font-size: 0.875rem; /* text-sm */
+            md:font-size: 1rem; /* text-base */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s ease-in-out;
+            border: 2px solid #087EA4;
+        }
+        .nav-button:hover {
+            background-color: #087EA4;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .nav-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #prevBtn {
+            left: 1rem; /* Closer to edge for mobile */
+        }
+        #nextBtn {
+            right: 1rem; /* Closer to edge for mobile */
+        }
+
+        /* Slide counter */
+        #slide-counter {
+            position: fixed;
+            z-index: 20;
+            bottom: 1.5rem; /* Adjusted for mobile */
+            md:bottom: 2.5rem; /* Restore for larger screens */
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(0, 0, 0, 0.1);
+            color: #333;
+            padding: 0.25rem 0.75rem; /* Smaller padding */
+            md:padding: 0.5rem 1rem; /* Restore padding */
+            border-radius: 9999px;
+            font-size: 0.75rem; /* Smaller font */
+            md:font-size: 0.875rem; /* Restore font size */
+            font-weight: 600;
+        }
+        
+        /* Custom styles for animated SVGs */
+        .animated-svg-icon {
+            width: 7rem; /* Smaller icon for mobile */
+            height: 7rem; /* Smaller icon for mobile */
+            md:width: 10rem; /* Restore for larger screens */
+            md:height: 10rem; /* Restore for larger screens */
+            margin: 1.5rem auto;
+        }
+        
+        /* Spinning animation for React logo */
+        @keyframes spin {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        
+        .logo-spin {
+            animation: spin 10s linear infinite;
+        }
+
+        /* Code Snippet Styling */
+        .code-snippet {
+            font-family: 'Source Code Pro', monospace;
+            background-color: #282c34; /* Dark background */
+            color: #abb2bf; /* Light text */
+            padding: 1rem; /* Smaller padding */
+            md:padding: 1.5rem; /* Restore padding */
+            border-radius: 0.75rem; /* rounded-xl */
+            text-align: left;
+            font-size: 0.8rem; /* Smaller font */
+            sm:font-size: 0.9rem;
+            md:font-size: 1rem; /* Restore font */
+            line-height: 1.6;
+            max-width: 90vw; /* Use viewport width */
+            md:max-width: 42rem; /* max-w-2xl */
+            margin: 1rem auto;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+        .code-snippet .comment { color: #5c6370; } /* Gray */
+        .code-snippet .keyword { color: #c678dd; } /* Purple */
+        .code-snippet .function { color: #61afef; } /* Blue */
+        .code-snippet .string { color: #98c379; } /* Green */
+        .code-snippet .tag { color: #e06c75; } /* Red */
+        .code-snippet .attr { color: #d19a66; } /* Orange */
+        
+        /* Specific slide backgrounds */
+        #slide-1 { background-color: #20232a; color: #61dafb; } /* React Dark */
+        #slide-2 { background-color: #f0f8ff; color: #333; } /* Alice Blue */
+        #slide-3 { background-color: #fffbeb; color: #333; } /* Yellowish */
+        #slide-4 { background-color: #f0fdf4; color: #333; } /* Greenish */
+        #slide-5 { background-color: #fef2f2; color: #333; } /* Reddish */
+        #slide-6 { background-color: #f5f3ff; color: #333; } /* Purplish */
+        #slide-7 { background-color: #ecfeff; color: #333; } /* Cyan */
+        #slide-8 { background-color: #60a5fa; color: white; } /* blue-400 */
+
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <!-- Presentation Slides -->
+    <main id="presentation-container">
+
+        <!-- Slide 1: Title -->
+        <div class="slide active" id="slide-1">
+            <div class="animated-svg-icon logo-spin">
+                <!-- React Logo SVG -->
+                <svg viewBox="-11.5 -10.23 23 20.46" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="0" cy="0" r="2.05" fill="#61dafb"/>
+                    <g stroke="#61dafb" stroke-width="1" fill="none">
+                        <ellipse rx="11" ry="4.2"/>
+                        <ellipse rx="11" ry="4.2" transform="rotate(60)"/>
+                        <ellipse rx="11" ry="4.2" transform="rotate(120)"/>
+                    </g>
+                </svg>
+            </div>
+            <h1 class="text-5xl md:text-7xl font-black mb-4">What is React?</h1>
+            <p class="text-lg md:text-3xl font-light">A JavaScript library for building user interfaces.</p>
+        </div>
+
+        <!-- Slide 2: Components -->
+        <div class="slide" id="slide-2">
+            <h2 class="text-2xl md:text-5xl font-bold mb-4">Core Concept: Components</h2>
+            <p class="text-base md:text-2xl max-w-3xl mb-6">
+                React is built around <span class="font-bold text-blue-600">components</span>. Think of them as custom, reusable HTML elements that split the UI into independent pieces.
+            </p>
+            <div class="code-snippet">
+                <pre><code>
+<span class="comment">// This is a Functional Component</span>
+<span class="keyword">function</span> <span class="function">Welcome</span>(<span class="attr">props</span>) {
+  <span class="keyword">return</span> <span class="tag">&lt;h1&gt;</span>Hello, {props.name}<span class="tag">&lt;/h1&gt;</span>;
+}
+
+<span class="comment">// You can use it like an HTML tag!</span>
+<span class="tag">&lt;Welcome</span> <span class="attr">name</span>=<span class="string">"Alice"</span> <span class="tag">/&gt;</span>
+                </code></pre>
+            </div>
+        </div>
+
+        <!-- Slide 3: JSX -->
+        <div class="slide" id="slide-3">
+            <h2 class="text-2xl md:text-5xl font-bold mb-4">Core Concept: JSX</h2>
+            <p class="text-base md:text-2xl max-w-3xl mb-6">
+                React uses <span class="font-bold text-yellow-600">JSX</span> (JavaScript XML). It's a syntax extension that lets you write HTML-like code directly inside your JavaScript.
+            </p>
+            <div class="code-snippet">
+                <pre><code>
+<span class="comment">// This is not HTML, it's JSX!</span>
+<span class="keyword">const</span> <span class="function">element</span> = <span class="tag">&lt;h1&gt;</span>Hello, world!<span class="tag">&lt;/h1&gt;</span>;
+
+<span class="comment">// You can embed JavaScript logic inside {}</span>
+<span class="keyword">const</span> <span class="function">name</span> = <span class="string">'Bob'</span>;
+<span class="keyword">const</span> <span class="function">greeting</span> = <span class="tag">&lt;p&gt;</span>Hello, {name}<span class="tag">&lt;/p&gt;</span>;
+                </code></pre>
+            </div>
+        </div>
+
+        <!-- Slide 4: State -->
+        <div class="slide" id="slide-4">
+            <h2 class="text-2xl md:text-5xl font-bold mb-4">Core Concept: State</h2>
+            <p class="text-base md:text-2xl max-w-3xl mb-6">
+                <span class="font-bold text-green-600">"State"</span> is data that a component maintains. When the state changes, React automatically re-renders the component to reflect the new data.
+            </p>
+            <div class="code-snippet">
+                <pre><code>
+<span class="keyword">import</span> { useState } <span class="keyword">from</span> <span class="string">'react'</span>;
+
+<span class="keyword">function</span> <span class="function">Counter</span>() {
+  <span class="comment">// 'count' is the state, 'setCount' is the function to update it</span>
+  <span class="keyword">const</span> [count, setCount] = <span class="function">useState</span>(0);
+
+  <span class="keyword">return</span> (
+    <span class="tag">&lt;div&gt;</span>
+      <span class="tag">&lt;p&gt;</span>You clicked {count} times<span class="tag">&lt;/p&gt;</span>
+      <span class="tag">&lt;button</span> <span class="attr">onClick</span>={() => <span class="function">setCount</span>(count + 1)}<span class="tag">&gt;</span>
+        Click me
+      <span class="tag">&lt;/button&gt;</span>
+    <span class="tag">&lt;/div&gt;</span>
+  );
+}
+                </code></pre>
+            </div>
+        </div>
+        
+        <!-- Slide 5: Props -->
+        <div class="slide" id="slide-5">
+            <h2 class="text-2xl md:text-5xl font-bold mb-4">Core Concept: Props</h2>
+            <p class="text-base md:text-2xl max-w-3xl mb-6">
+                <span class="font-bold text-red-600">"Props"</span> (short for properties) are how components talk to each other. Data flows <span class="font-bold">down</span> from parent components to child components.
+            </p>
+            <div class="code-snippet">
+                <pre><code>
+<span class="comment">// Parent Component</span>
+<span class="keyword">function</span> <span class="function">App</span>() {
+  <span class="keyword">return</span> <span class="tag">&lt;Greeting</span> <span class="attr">name</span>=<span class="string">"Alice"</span> <span class="tag">/&gt;</span>;
+}
+
+<span class="comment">// Child Component receives 'name' as a prop</span>
+<span class="keyword">function</span> <span class="function">Greeting</span>(<span class="attr">props</span>) {
+  <span class="keyword">return</span> <span class="tag">&lt;h1&gt;</span>Hello, {props.name}!<span class="tag">&lt;/h1&gt;</span>;
+}
+                </code></pre>
+            </div>
+        </div>
+
+        <!-- Slide 6: Virtual DOM -->
+        <div class="slide" id="slide-6">
+            <h2 class="text-2xl md:text-5xl font-bold mb-8">How React Updates: The Virtual DOM</h2>
+            <p class="text-base md:text-2xl max-w-3xl mb-10">
+                React is fast because it doesn't update the real HTML (DOM) directly. It uses a <span class="font-bold text-purple-600">Virtual DOM</span>.
+            </p>
+            <!-- Flow Chart -->
+            <div class="flex flex-col md:flex-row items-center justify-center space-y-2 md:space-y-0 md:space-x-2 lg:space-x-4">
+                <div class="bg-white text-gray-800 p-4 rounded-xl shadow-lg w-48 sm:w-60">
+                    <h3 class="font-bold text-base md:text-lg">1. State Changes</h3>
+                    <p class="text-sm md:text-base">You click a button.</p>
+                </div>
+                <div class="text-3xl transform rotate-90 md:rotate-0 md:text-4xl font-black text-purple-600">→</div>
+                <div class="bg-white text-gray-800 p-4 rounded-xl shadow-lg w-48 sm:w-60">
+                    <h3 class="font-bold text-base md:text-lg">2. Virtual DOM</h3>
+                    <p class="text-sm md:text-base">React builds a new "virtual" UI tree in memory.</p>
+                </div>
+                <div class="text-3xl transform rotate-90 md:rotate-0 md:text-4xl font-black text-purple-600">→</div>
+                <div class="bg-white text-gray-800 p-4 rounded-xl shadow-lg w-48 sm:w-60">
+                    <h3 class="font-bold text-base md:text-lg">3. Diffing</h3>
+                    <p class="text-sm md:text-base">React compares the new tree to the old one.</p>
+                </div>
+                <div class="text-3xl transform rotate-90 md:rotate-0 md:text-4xl font-black text-purple-600">→</div>
+                <div class="bg-white text-gray-800 p-4 rounded-xl shadow-lg w-48 sm:w-60">
+                    <h3 class="font-bold text-base md:text-lg">4. Real DOM</h3>
+                    <p class="text-sm md:text-base">Only the *changed* element is updated in the real HTML.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7: Hooks -->
+        <div class="slide"id="slide-7">
+            <h2 class="text-2xl md:text-5xl font-bold mb-4">Modern React: Hooks</h2>
+            <p class="text-base md:text-2xl max-w-3xl mb-6">
+                <span class="font-bold text-cyan-600">Hooks</span> are functions that let you "hook into" React state and lifecycle features from functional components.
+            </p>
+            <div class="code-snippet">
+                <pre><code>
+<span class="comment">// We already saw useState!</span>
+<span class="keyword">const</span> [data, setData] = <span class="function">useState</span>(null);
+
+<span class="comment">// useEffect runs *after* the component renders</span>
+<span class="comment">// Perfect for fetching data or setting timers</span>
+<span class="function">useEffect</span>(() => {
+  <span class="comment">// Pretend to fetch data from an API</span>
+  <span class="function">fetch</span>(<span class="string">'/api/user'</span>)
+    .<span class="function">then</span>(res => res.<span class="function">json</span>())
+    .<span class="function">then</span>(user => <span class="function">setData</span>(user));
+}, []); <span class="comment">// The empty [] means this runs only once</span>
+                </code></pre>
+            </div>
+        </div>
+
+        <!-- Slide 8: Conclusion -->
+        <div class="slide" id="slide-8">
+            <h2 class="text-3xl md:text-6xl font-black mb-6">Why React?</h2>
+            
+            <div class="flex flex-col md:flex-row space-y-4 md:space-y-0 md:space-x-8 max-w-4xl">
+                <div class="bg-white text-gray-800 p-6 rounded-xl shadow-lg flex-1">
+                    <h3 class="text-xl md:text-2xl font-bold text-blue-600 mb-2">Declarative</h3>
+                    <p class="text-sm md:text-base">Tell React *what* you want the UI to look like, and it handles the *how*.</p>
+                </div>
+                <div class="bg-white text-gray-800 p-6 rounded-xl shadow-lg flex-1">
+                    <h3 class="text-xl md:text-2xl font-bold text-blue-600 mb-2">Component-Based</h3>
+                    <p class="text-sm md:text-base">Build complex UIs from simple, isolated, and reusable pieces.</p>
+                </div>
+                <div class="bg-white text-gray-800 p-6 rounded-xl shadow-lg flex-1">
+                    <h3 class="text-xl md:text-2xl font-bold text-blue-600 mb-2">Fast</h3>
+                    <p class="text-sm md:text-base">The Virtual DOM makes updates incredibly efficient and keeps your app snappy.</p>
+                </div>
+            </div>
+
+            <p class="text-xl md:text-4xl font-bold mt-12">Keep Building!</p>
+        </div>
+
+    </main>
+
+    <!-- Navigation -->
+    <button id="prevBtn" class="nav-button" aria-label="Previous Slide">&larr; Previous</button>
+    <button id="nextBtn" class="nav-button" aria-label="Next Slide">Next &rarr;</button>
+    <div id="slide-counter">1 / 8</div>
+
+    <!-- 4. JavaScript for Navigation -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const slides = document.querySelectorAll('.slide');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const slideCounter = document.getElementById('slide-counter');
+            let currentSlide = 0;
+            const totalSlides = slides.length;
+
+            function showSlide(slideIndex) {
+                // Ensure index is within bounds
+                if (slideIndex >= totalSlides) {
+                    slideIndex = totalSlides - 1;
+                }
+                if (slideIndex < 0) {
+                    slideIndex = 0;
+                }
+
+                // Get the current and next slides
+                const oldSlide = slides[currentSlide];
+                const newSlide = slides[slideIndex];
+
+                // Handle animation
+                if (oldSlide) {
+                    oldSlide.classList.remove('active');
+                    oldSlide.classList.add('exiting');
+                }
+                
+                newSlide.classList.add('entering');
+                newSlide.classList.add('active');
+
+                // Clean up animation classes after transition
+                setTimeout(() => {
+                    newSlide.classList.remove('entering');
+                    if (oldSlide) {
+                        oldSlide.classList.remove('exiting');
+                    }
+                }, 600); // Match CSS transition duration
+
+                currentSlide = slideIndex;
+
+                // Update counter
+                slideCounter.textContent = `${currentSlide + 1} / ${totalSlides}`;
+
+                // Update button visibility
+                prevBtn.disabled = currentSlide === 0;
+                nextBtn.disabled = currentSlide === totalSlides - 1;
+            }
+
+            // Event Listeners for buttons
+            nextBtn.addEventListener('click', () => {
+                showSlide(currentSlide + 1);
+            });
+
+            prevBtn.addEventListener('click', () => {
+                showSlide(currentSlide - 1);
+            });
+
+            // Event Listeners for keyboard
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowRight' && currentSlide < totalSlides - 1) {
+                    showSlide(currentSlide + 1);
+                } else if (e.key === 'ArrowLeft' && currentSlide > 0) {
+                    showSlide(currentSlide - 1);
+                }
+            });
+
+            // Initialize the first slide
+            showSlide(0);
+        });
+    </script>
+
+</body>
+</html>
+
+
